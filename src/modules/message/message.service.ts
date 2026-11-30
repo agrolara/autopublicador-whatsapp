@@ -1154,10 +1154,22 @@ export class MessageService {
     if (!fs.existsSync(uploadsDir)) return 0;
     let deletedCount = 0;
     try {
+      // Protect any media files still referenced by scheduled broadcasts
+      let scheduledContent = '';
+      const schedPath = path.join(process.cwd(), 'data', 'scheduled-broadcasts.json');
+      try {
+        if (fs.existsSync(schedPath)) {
+          scheduledContent = await fs.promises.readFile(schedPath, 'utf8');
+        }
+      } catch {
+        // If unreadable, proceed carefully
+      }
+
       const files = await fs.promises.readdir(uploadsDir);
       const now = Date.now();
       for (const file of files) {
         if (!file.startsWith('media_')) continue;
+        if (scheduledContent && scheduledContent.includes(file)) continue;
         const filePath = path.join(uploadsDir, file);
         try {
           const stat = await fs.promises.stat(filePath);
